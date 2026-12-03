@@ -847,6 +847,20 @@ function SecReunioes({ f, c }: { f: Ficha; c: Com }) {
     if (r.ok) toast(r.meet_link ? 'No Google Agenda, com o link do Meet. Os participantes receberam o convite.' : 'Google Agenda atualizado.');
     else toast('A reunião não foi para o Google Agenda: ' + (r.erro ?? 'erro desconhecido'), true);
   }
+  const [cancelando, setCancelando] = useState<R | null>(null);
+  async function cancelar(r: R) {
+    setGrav(true);
+    const { error } = await supabase.from('reunioes').update({ status: 'cancelada' }).eq('id', r.id);
+    setGrav(false); setCancelando(null);
+    if (error) { toast(error.message, true); return; }
+    recarregar();
+    if (!r.na_agenda) { toast('Reunião cancelada.'); return; }
+    toast('Reunião cancelada. Cancelando no Google Agenda...');
+    const g = await levarAgenda(r.id as string);
+    recarregar();
+    if (g.ok) toast('Reunião cancelada também no Google Agenda. Os convidados foram avisados.');
+    else toast('A reunião foi cancelada aqui, mas não no Google Agenda: ' + (g.erro ?? 'erro desconhecido'), true);
+  }
   async function feita(r: R) {
     const { error } = await supabase.from('reunioes').update({ status: 'realizada' }).eq('id', r.id);
     if (error) toast(error.message, true); else recarregar();
@@ -906,7 +920,8 @@ function SecReunioes({ f, c }: { f: Ficha; c: Com }) {
                   <span className="reu-acts">{r.link && r.status !== 'cancelada' && <a className="btn sm" href={r.link} target="_blank" rel="noopener noreferrer"><Ic n="link" s={16} />{r.status === 'agendada' ? 'Entrar na reunião' : 'Link da reunião'}</a>}
                     <span className="reu-st">{r.status === 'agendada' ? <span className="chip blue">Agendada</span> : r.status === 'cancelada' ? <span className="chip">Cancelada</span> : <span className="chip good">Realizada</span>}
                       {pode && <button className="iconbtn sm" aria-label="Editar reunião" title="Editar reunião" onClick={() => editar(r)}><Ic n="edit" s={18} /></button>}</span>
-                    {r.status === 'agendada' && ativa && edita && new Date(r.inicio) <= agora && <button className="btn sm" onClick={() => feita(r)}><Ic n="check" s={16} />Marcar realizada</button>}</span></div>
+                    {r.status === 'agendada' && ativa && edita && new Date(r.inicio) <= agora && <button className="btn sm" onClick={() => feita(r)}><Ic n="check" s={16} />Marcar realizada</button>}
+                    {r.status === 'agendada' && edita && new Date(r.inicio) > agora && <button className="btn sm" onClick={() => setCancelando(r)}><Ic n="close" s={16} />Cancelar reunião</button>}</span></div>
                 {r.na_agenda && (() => {
                   const ag = agendaDe(r);
                   if (!ag || (ag.situacao === 'sincronizada' && !ag.evento_link) || r.status === 'cancelada' && ag.situacao === 'sincronizada') return null;
@@ -927,6 +942,10 @@ function SecReunioes({ f, c }: { f: Ficha; c: Com }) {
           })}</div>
         ) : !form && <div className="muted">Nenhuma reunião registrada.</div>}
       </div>
+      {cancelando && <Dialogo titulo="Cancelar a reunião?" sub={`${fd(dataLocal(cancelando.inicio))} · ${hora(cancelando.inicio)}`} onFechar={() => setCancelando(null)}
+        rodape={<><button className="btn text" onClick={() => setCancelando(null)}>Voltar</button><button className="btn primary" disabled={grav} onClick={() => void cancelar(cancelando)}>Cancelar reunião</button></>}>
+        <p>{cancelando.na_agenda ? 'A reunião fica como Cancelada aqui e o evento é cancelado no Google Agenda; os convidados recebem o aviso.' : 'A reunião fica como Cancelada. Ela continua na lista e nos Logs.'}</p>
+      </Dialogo>}
     </Quadro>
   );
 }

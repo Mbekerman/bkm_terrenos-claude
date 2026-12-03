@@ -102,7 +102,7 @@ Você decide o que fazer: mudar o status de uma delas, excluir uma ou deixar as 
 
 - **"Criar no Google Agenda e convidar os participantes"** vem marcado. Ao registrar, a reunião vira um evento na **sua** agenda do Google (de quem marcou), com o título "Reunião · A123 · nome do terreno", a pauta, o endereço do terreno e o link da ficha, e **todos os participantes com e-mail** recebem o convite: os colegas da BKM e as pessoas de fora que têm e-mail no cadastro. Quem entrou só pelo nome não recebe convite.
 - Na **Online**, **"Gerar link do Meet"** também vem marcado: o sistema cria o Meet junto com o evento e o link vira o **Link da reunião** (o botão **"Entrar na reunião"** da lista). Desmarcado, você digita o link (Zoom, Teams...).
-- Mudou a data, a hora, a duração, o local, a pauta ou os participantes e clicou em **Salvar**: o evento é atualizado e os convidados recebem a mudança. Mudou a situação para **Cancelada**: o evento é cancelado e os convidados são avisados. Desmarcar "Criar no Google Agenda" numa reunião que já estava lá tira o evento da agenda.
+- Mudou a data, a hora, a duração, o local, a pauta ou os participantes e clicou em **Salvar**: o evento é atualizado e os convidados recebem a mudança. Para cancelar, use o botão **"Cancelar reunião"** na reunião agendada (ou mude a situação para **Cancelada** no formulário): a reunião fica Cancelada, o evento é cancelado no Google Agenda e os convidados são avisados. Desmarcar "Criar no Google Agenda" numa reunião que já estava lá tira o evento da agenda.
 - **Mudança feita direto no Google Agenda volta para o sistema** quando alguém que edita abre a aba Comercial do terreno (no máximo uma conferência por minuto por terreno): remarcada no Google, a data, a hora e a duração mudam aqui; apagada ou cancelada no Google, a reunião fica **Cancelada** (nunca é apagada). Fica nos Logs como atualização automática. Se a reunião foi mudada pela ficha e o Google ainda não recebeu, vale a ficha. Convidado acrescentado direto no Google não entra no sistema.
 - **Resposta de cada convidado:** ao lado do nome aparece "(aceitou)", "(recusou)" ou "(talvez)", também trazida ao abrir a aba.
 - Na lista, a reunião mostra **"No Google Agenda"** com **"Abrir na Agenda"**. Se o Google recusou, aparece **"Não foi para o Google Agenda"** com o motivo e **"Tentar de novo"**.
@@ -121,7 +121,7 @@ Na lista, a reunião online com link mostra **"Entrar na reunião"** (agendada) 
 
 **Observações das ofertas (diretor):** o diretor vê, embaixo da lista, as observações de todas as ofertas do terreno juntas, da mais nova para a mais antiga, com o número, a data e o selo da ativa. Embaixo das informações gerais de cada oferta vêm as informações gerais da pedida de cada parte, com o nome da parte.
 
-Uma reunião **Agendada** ganha o botão **"Marcar realizada"** quando acontece.
+Uma reunião **Agendada** ganha o botão **"Marcar realizada"** quando acontece e, enquanto não chega a hora, **"Cancelar reunião"**, que pede confirmação.
 
 **Regra:** reunião realizada não pode ter data futura.
 
