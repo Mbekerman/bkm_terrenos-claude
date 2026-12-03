@@ -3933,6 +3933,32 @@ select pg_temp.ok((select situacao = 'erro' from app.reuniao_agenda where reunia
 select pg_temp.como(:'leitor');
 select pg_temp.falha(format('select app.agenda_pedido(%L)', :'rc'), 'Leitura não pede o evento ao serviço');
 select pg_temp.falha(format($$select app.agenda_registrar(%L, 'bkm0123abcd')$$, :'rc'), 'Leitura não registra o evento');
+-- a volta do Google ao abrir a ficha (com o login de quem edita)
+select pg_temp.como(:'analista');
+select app.agenda_registrar(:'rc', 'bkm0123abcd', 'https://www.google.com/calendar/event?eid=abc');
+select pg_temp.ok((select count(*) = 1 from jsonb_array_elements(app.agenda_conferir_terreno(:'t1')) x
+                    where x->>'reuniao_id' = :'rc' and x->>'organizador' = 'analista@bkm.test' and jsonb_array_length(x->'convidados') = 3)
+  and not exists (select 1 from jsonb_array_elements(app.agenda_conferir_terreno(:'t1')) x where x->>'reuniao_id' in (:'ra', :'rb')),
+  'ao abrir a ficha, a lista traz só as reuniões agendadas já no Google, com o organizador e os convidados');
+select app.agenda_trazer(:'rc', now() + interval '8 days', 30, false, '[{"email":"carlos@exemplo.com","resposta":"recusado"}]');
+select pg_temp.ok((select duracao_min = 30 and inicio > now() + interval '7 days' from app.reunioes where id = :'rc')
+  and (select situacao = 'sincronizada' from app.reuniao_agenda where reuniao_id = :'rc')
+  and (select resposta = 'recusado' from app.reuniao_participantes where reuniao_id = :'rc' and nome = 'Sr. Carlos')
+  and exists (select 1 from app.auditoria where tabela = 'reunioes' and registro_id = :'rc' and automatico),
+  'remarcada no Google: a reunião muda sem voltar para a fila, como atualização automática; a recusa aparece');
+update app.reunioes set pauta = 'Visita virtual (nova pauta)' where id = :'rc';
+select app.agenda_trazer(:'rc', p_cancelado => true);
+select pg_temp.ok((select status = 'agendada' from app.reunioes where id = :'rc')
+  and not exists (select 1 from jsonb_array_elements(app.agenda_conferir_terreno(:'t1')) x where x->>'reuniao_id' = :'rc'),
+  'mudança da ficha ainda na fila: o Google não a desfaz (vale a ficha)');
+select app.agenda_registrar(:'rc', 'bkm0123abcd');
+select app.agenda_trazer(:'rc', p_cancelado => true);
+select pg_temp.ok((select status = 'cancelada' from app.reunioes where id = :'rc') and (select acao <> 'cancelar' or situacao = 'sincronizada' from app.reuniao_agenda where reuniao_id = :'rc'),
+  'apagada no Google: a reunião fica Cancelada, sem voltar para a fila');
+select pg_temp.como(:'leitor');
+select pg_temp.falha(format('select app.agenda_conferir_terreno(%L)', :'t1'), 'Leitura não confere a Agenda');
+select pg_temp.falha(format('select app.agenda_trazer(%L, p_cancelado => true)', :'rc'), 'Leitura não traz mudanças do Google');
+select pg_temp.como(:'analista');
 select pg_temp.como(:'analista');
 
 -- ---------------------------------------------------------------------

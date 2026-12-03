@@ -17,7 +17,7 @@ import { lerNum, num, Quadro, abrirQuadro, abrirQuadroJa, focar, usePedido, Vivo
 import { copias, daParte, fracao, ptArea, useLotes, type Lotes } from './Partes';
 import { useRentabilidade } from '../viab/Viabilidade';
 import { ComMencoes, MarcarPessoas, TextoMencao, useGente, type Gente, type Marcado } from '../components/Marcar';
-import { levarAgenda } from '../lib/agenda';
+import { conferirAgenda, levarAgenda } from '../lib/agenda';
 
 // Aba Comercial da ficha (proto.js › abaComercialFicha = abaGeral(t,'neg') + abaComercial + abaNegociacao; proto_lotes.js ›
 // secPartesCom; proto_mod.js › secReunioes). Negociação, Condições pedidas com o pedido de cada parte (oferta_partes),
@@ -53,7 +53,7 @@ export function useComercial(f: Ficha) {
         supabase.from('terreno_corretores').select('corretor_id,principal').eq('terreno_id', f.id),
         supabase.from('corretores').select('id,apelido,creci,imobiliaria,ativo,pessoas(nome_razao_social)').eq('empresa_id', empresa!.id),
         neg ? supabase.from('propostas').select('*,proposta_partes(parte_id)').eq('processo_id', neg).order('versao') : nada,
-        supabase.from('reunioes').select('*,reuniao_participantes(id,lado,nome,email,user_id,pessoa_id,pessoas(nome_razao_social)),reuniao_agenda(situacao,acao,erro,evento_link,meet_link)').eq('terreno_id', f.id).order('inicio', { ascending: false }),
+        supabase.from('reunioes').select('*,reuniao_participantes(id,lado,nome,email,user_id,pessoa_id,resposta,pessoas(nome_razao_social)),reuniao_agenda(situacao,acao,erro,evento_link,meet_link)').eq('terreno_id', f.id).order('inicio', { ascending: false }),
         // todas as partes, também as tiradas do terreno: a proposta antiga pode ter sido feita a uma delas
         supabase.from('terreno_partes').select('id,nome,ativa,criado_em').eq('terreno_id', f.id).order('criado_em'),
       ]);
@@ -752,6 +752,7 @@ const linhaDe = (m: Marcado) => (m.user_id ? { lado: 'bkm', user_id: m.user_id }
   : { lado: m.lado, nome: m.nome, email: m.email ?? null });
 /** a linha da fila do Google Agenda (o PostgREST devolve objeto ou lista, conforme a versão) */
 const agendaDe = (r: R): R | null => { const a = r.reuniao_agenda; return (Array.isArray(a) ? a[0] : a) ?? null; };
+const RESP: Record<string, string> = { aceito: 'aceitou', recusado: 'recusou', talvez: 'talvez' };
 const DUR: Record<string, string> = { 15: '15 min', 30: '30 min', 45: '45 min', 60: '1 h', 90: '1 h 30', 120: '2 h', 180: '3 h', 240: '4 h' };
 const lerMarc = (s: string): Marcado[] => { try { const v = JSON.parse(s || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
 
@@ -794,6 +795,9 @@ function SecReunioes({ f, c }: { f: Ficha; c: Com }) {
     setTimeout(() => { const el = document.getElementById('ru-s'); el?.focus({ preventScroll: true }); el?.closest('form')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 60);
   };
   const fechar = () => { setForm(false); setEd(null); };
+  // ao abrir a aba, traz do Google remarcação, cancelamento e respostas das reuniões que estão lá (só quem edita)
+  const temAgenda = c.reus.some((r) => r.na_agenda && r.status === 'agendada');
+  useEffect(() => { if (edita && temAgenda) void conferirAgenda(f.id).then((mudou) => { if (mudou) recarregar(); }); }, [f.id, edita, temAgenda]); // eslint-disable-line react-hooks/exhaustive-deps
   const m = (k: string) => (ev: { target: { value: string } }) => setV((x) => ({ ...x, [k]: ev.target.value }));
   const mt = (k: string) => (txt: string) => setV((x) => ({ ...x, [k]: txt }));
   const mm = (k: string) => (l: Marcado[]) => setV((x) => ({ ...x, [k]: JSON.stringify(l) }));
@@ -848,7 +852,8 @@ function SecReunioes({ f, c }: { f: Ficha; c: Com }) {
     if (error) toast(error.message, true); else recarregar();
   }
   const part = (r: R, ladoBkm: boolean) => ((r.reuniao_participantes ?? []) as R[]).filter((p) => (p.lado === 'bkm') === ladoBkm)
-    .map((p) => marcadoDe(p, bkm)).map((x) => (x.user_id || x.pessoa_id || x.email ? '@' : '') + x.nome).join(', ');
+    .map((p) => ({ x: marcadoDe(p, bkm), resp: r.na_agenda ? RESP[p.resposta as string] : undefined }))
+    .map(({ x, resp }) => (x.user_id || x.pessoa_id || x.email ? '@' : '') + x.nome + (resp ? ` (${resp})` : '')).join(', ');
   const ms = c.reus, agora = new Date();
   const radio = (k: string, opts: Record<string, string>, rot: string) => (
     <div className="field"><span className="lbl" id={`ru-${k}-l`}>{rot}</span><span className="seg3" role="radiogroup" aria-labelledby={`ru-${k}-l`}>

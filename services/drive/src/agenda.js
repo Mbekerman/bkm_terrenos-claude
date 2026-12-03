@@ -135,3 +135,38 @@ export async function aplicar(p, origem) {
   const meet = meetDe(j);
   return { evento_id: j.id ?? id, evento_link: j.htmlLink ?? null, meet_link: meet && /^https:\/\/meet\.google\.com\/[a-z0-9-]+$/.test(meet) ? meet : null };
 }
+
+// ---------------------------------------------------------------------
+// Volta do Google (ao abrir a ficha): o evento como está na agenda do organizador.
+// ---------------------------------------------------------------------
+const RESPOSTAS = { accepted: 'aceito', declined: 'recusado', tentative: 'talvez', needsAction: 'sem_resposta' };
+
+/** o evento na agenda da pessoa; apagado de vez (404/410) volta nulo, e conta como cancelado */
+export async function lerEvento(email, id) {
+  const r = await chamar(email, `/${encodeURIComponent(id)}?fields=${encodeURIComponent('id,status,start,end,attendees(email,responseStatus)')}`);
+  if (r.status === 404 || r.status === 410) return null;
+  if (r.status !== 200) throw falha(r.status, r.j);
+  return r.j;
+}
+
+/**
+ * Compara o evento do Google com a reunião do sistema e diz o que trazer de volta:
+ * { mudou: { inicio, duracao_min, cancelado } | null, respostas: [{ email, resposta }] }
+ */
+export function comparar(reuniao, ev) {
+  const out = { mudou: null, respostas: [] };
+  if (ev.status === 'cancelled') { out.mudou = { inicio: null, duracao_min: null, cancelado: true }; return out; }
+  const ini = ev.start?.dateTime, fim = ev.end?.dateTime;
+  if (ini && fim) {
+    const a = new Date(ini), b = new Date(fim), dur = Math.round((b - a) / 60_000);
+    if (+a !== +new Date(reuniao.inicio) || (dur > 0 && dur !== reuniao.duracao_min)) {
+      out.mudou = { inicio: a.toISOString(), duracao_min: dur > 0 ? dur : null, cancelado: false };
+    }
+  }
+  const nossas = new Map((reuniao.convidados ?? []).map((c) => [String(c.email).toLowerCase(), c.resposta]));
+  for (const at of ev.attendees ?? []) {
+    const e = String(at.email ?? '').toLowerCase(), r = RESPOSTAS[at.responseStatus];
+    if (r && nossas.has(e) && nossas.get(e) !== r) out.respostas.push({ email: e, resposta: r });
+  }
+  return out;
+}

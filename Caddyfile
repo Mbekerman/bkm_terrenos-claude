@@ -114,7 +114,7 @@
 	handle /drive/* {
 		@drive {
 			method POST GET
-			path /drive/sincronizar /drive/saude /drive/agenda
+			path /drive/sincronizar /drive/saude /drive/agenda /drive/agenda/conferir
 		}
 		handle @drive {
 			reverse_proxy {$DRIVE_URL:http://127.0.0.1:9} {

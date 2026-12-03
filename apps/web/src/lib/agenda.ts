@@ -20,3 +20,21 @@ export async function levarAgenda(reuniaoId: string): Promise<RespAgenda> {
     return { ok: false, erro: 'O Google Agenda não respondeu.' };
   }
 }
+
+// Volta do Google ao abrir a ficha (pedido do Moises, 3/dez/2026): remarcação, cancelamento e respostas dos convidados.
+// Uma vez por minuto por terreno, no máximo; nunca falha para quem chama. Devolve se algo mudou.
+const ultima = new Map<string, number>();
+export async function conferirAgenda(terrenoId: string): Promise<boolean> {
+  if (Date.now() - (ultima.get(terrenoId) ?? 0) < 60_000) return false;
+  ultima.set(terrenoId, Date.now());
+  try {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) return false;
+    const r = await fetch('/drive/agenda/conferir', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ terreno_id: terrenoId }), signal: AbortSignal.timeout(60_000) });
+    if (!r.ok) return false;
+    const j = await r.json().catch(() => null);
+    return !!(j && (j.remarcadas || j.canceladas || j.respostas));
+  } catch { return false; }
+}
