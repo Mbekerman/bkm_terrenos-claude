@@ -409,7 +409,9 @@ Sem `execute` para `authenticated`: o front não consegue chamá-las. Ou rodam c
 
 | Função | O que faz | Quem chama | Onde |
 | --- | --- | --- | --- |
-| `app.agenda_confirmar(p_reuniao uuid, p_evento_id text, p_evento_link text, p_meet_link text, p_erro text)` | Devolve o resultado da gravação do evento no Google (id, link, Meet ou erro) para a fila `reuniao_agenda`. | `service_role` (função do servidor, a fazer) | `20261015001600_reunioes_agenda.sql:157` |
+| `app.agenda_confirmar(p_reuniao uuid, p_evento_id text, p_evento_link text, p_meet_link text, p_erro text)` | Devolve o resultado da gravação do evento no Google (id, link, Meet ou erro) para a fila `reuniao_agenda`. | `service_role`; chamada por `agenda_registrar` | `20261015001600_reunioes_agenda.sql:157` |
+| `app.agenda_pedido(p_reuniao uuid)` | O que o serviço `terrenos-drive` precisa para levar a reunião ao Google Agenda (ação, organizador, horário, local, pauta, terreno, convidados com e-mail); nulo com a fila vazia. | quem edita e vê o terreno | `20261015003200_agenda_servico.sql` |
+| `app.agenda_registrar(p_reuniao uuid, p_evento_id text, p_evento_link text, p_meet_link text, p_erro text)` | Grava o que o Google respondeu (valida os links e repassa a `agenda_confirmar`) e põe o Meet em `reunioes.link` vazio. | quem edita e vê o terreno | `20261015003200_agenda_servico.sql` |
 | `app.agenda_evento_mudou(p_reuniao uuid, p_inicio timestamp with time zone, p_duracao_min integer, p_cancelado boolean)` | Mudança feita direto na Agenda (data, duração ou cancelamento) volta para a reunião. | `service_role` | `20261015001600_reunioes_agenda.sql:180` |
 | `app.agenda_resposta(p_reuniao uuid, p_email text, p_resposta text)` | Resposta de um convidado (aceitou, recusou, talvez, sem resposta), pelo e-mail. | `service_role` | `20261015001600_reunioes_agenda.sql:195` |
 | `app.avaliar_condicao(p_terreno uuid, p_cond jsonb)` | A condição vale para o terreno? (registrado em fluxo.objeto_tipos.avalia_condicao) Sem condição, vale. | outras funções do banco | `20261015001200_campos.sql:389` |

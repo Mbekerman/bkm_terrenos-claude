@@ -27,6 +27,52 @@ O Google é usado com a **conta de serviço do próprio Cloud Run** (`terrenos-d
 do servidor de metadados, sem chave guardada em lugar nenhum. A conta só alcança o que for
 compartilhado com ela no Drive.
 
+## Reuniões no Google Agenda (3/dez/2026)
+
+`POST /drive/agenda` `{ reuniao_id, origem }` com o login do Supabase → `{ situacao, acao, meet_link }`.
+A ficha chama logo depois de gravar uma reunião que está ou estava no Google Agenda. O serviço lê
+a fila do banco (`app.agenda_pedido`), cria, atualiza, cancela ou remove o evento na agenda **de
+quem marcou** (`src/agenda.js`), convida os participantes com e-mail (`sendUpdates=all`), gera o
+Meet na online e grava a resposta ou o erro (`app.agenda_registrar`, só quem edita o terreno). O
+id do evento é fixo (`bkm` + uuid da reunião), então repetir o pedido não duplica.
+
+A entrada na agenda de cada pessoa é pela **delegação em todo o domínio**: a conta de serviço
+assina, sem chave, pela API IAM Credentials, um pedido em nome do e-mail da pessoa, só com o
+escopo `https://www.googleapis.com/auth/calendar.events`.
+
+### Ligar (uma vez)
+
+1. No Cloud Shell do projeto `bkm-terrenos` (https://shell.cloud.google.com/?project=bkm-terrenos,
+   entrando com moises@bkm.com.br):
+
+```sh
+gcloud config set project bkm-terrenos
+gcloud services enable calendar-json.googleapis.com iamcredentials.googleapis.com
+gcloud iam service-accounts add-iam-policy-binding terrenos-drive@bkm-terrenos.iam.gserviceaccount.com \
+  --member=serviceAccount:terrenos-drive@bkm-terrenos.iam.gserviceaccount.com --role=roles/iam.serviceAccountTokenCreator
+gcloud iam service-accounts describe terrenos-drive@bkm-terrenos.iam.gserviceaccount.com --format='value(oauth2ClientId)'
+```
+
+   O último comando mostra um número (o "ID do cliente"). Guarde.
+
+2. No Admin do Google (https://admin.google.com, como administrador): Segurança › Controle de
+   acesso e dados › Controles de API › **Gerenciar delegação em todo o domínio** › Adicionar novo.
+   ID do cliente: o número do passo 1. Escopos OAuth: `https://www.googleapis.com/auth/calendar.events`.
+   Autorizar. (Pode levar alguns minutos para valer.)
+
+3. Depois do merge na `develop`, atualizar o serviço com o código novo (as variáveis ficam):
+
+```sh
+rm -rf ~/bkm_terrenos-claude && git clone -b develop https://github.com/Mbekerman/bkm_terrenos-claude ~/bkm_terrenos-claude && cd ~/bkm_terrenos-claude
+gcloud run deploy terrenos-drive --source services/drive --region southamerica-east1
+```
+
+4. Antes, no SQL Editor do Supabase: `supabase/migrations/20261015003200_agenda_servico.sql`.
+
+Erros que a ficha mostra e o que fazer: "ainda não autorizou o sistema a criar eventos" = passo 2;
+"não pode assinar em nome das pessoas" = o `add-iam-policy-binding` do passo 1; "não está ligado
+neste ambiente" = passo 3 (ou falta `DRIVE_URL` no serviço web).
+
 ## Testes
 
 ```sh

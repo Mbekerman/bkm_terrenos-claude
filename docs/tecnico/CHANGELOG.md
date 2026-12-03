@@ -2,6 +2,10 @@
 
 Toda mudança que entra na `develop` ganha uma linha aqui, no mesmo PR (ver [como-manter.md](como-manter.md)). Do mais recente ao mais antigo. O que aconteceu antes de 8/nov/2026 está resumido em [historico.md](historico.md).
 
+## 2026-12-03
+
+- #397 Reunião no Google Agenda com o Meet (pedido do Moises, 3/dez/2026: a fila `app.reuniao_agenda` existia desde a migration 0016, mas nada a levava ao Google e a ficha não marcava `na_agenda`). Migration nova `20261015003200_agenda_servico.sql`: `app.agenda_pedido(reuniao)` (o que o serviço precisa: ação, organizador, horário, duração, local, pauta, terreno, convidados com e-mail sem o organizador; nulo com a fila vazia) e `app.agenda_registrar(reuniao, evento, link, meet, erro)` (valida os links, repassa a `app.agenda_confirmar` e põe o Meet em `reunioes.link` vazio), as duas `security definer` para quem edita e vê o terreno. Serviço `terrenos-drive`: rota `POST /drive/agenda` e `src/agenda.js` (delegação em todo o domínio, `signJwt` sem chave, escopo `calendar.events`, id fixo do evento, Meet por `createRequest`, cancelar e remover por `DELETE` com `sendUpdates=all`). Caddy repassa `/drive/agenda`. Front: `lib/agenda.ts`, formulário da reunião em `ficha/Comercial.tsx` com Duração, "Criar no Google Agenda e convidar os participantes" e "Gerar link do Meet", e a situação na lista com "Abrir na Agenda" e "Tentar de novo". 6 testes novos em `regras.sql`, 7 em `services/drive/test/agenda.test.js`. Seguranca: BD-M4 aceito, parágrafo do Google Agenda.
+
 ## 2026-11-16
 
 - #392 O @ só alcança quem vê o lugar (regra geral do Moises, 16/nov/2026). Migration nova `20261015003100_arroba_quem_ve.sql`: `app.tg_mencoes` e `app.tg_participante_mencao` refeitas, avisando só quem passa em `app.ve_terreno` (e nunca o `marketing`). Front: `useGente` (`components/Marcar.tsx`) e `useListas` (`ficha/edicao.tsx`) sem o `marketing`. 2 testes novos em `regras.sql`.
