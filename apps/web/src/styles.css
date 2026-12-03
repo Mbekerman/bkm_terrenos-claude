@@ -5548,3 +5548,9 @@ html[data-tema="escuro"] .lista-ter tbody.tb-cid ~ tbody.tb-cid > tr.tb-grp > th
 :root[data-tema="escuro"] .vq-q { fill: #e3e3e3 }
 :root[data-tema="escuro"] .vq-kv-ver { color: #a8c7fa }
 .vq-tab td:not(:last-child), .vq-tab th { white-space: nowrap }
+
+/* Reunião no Google Agenda (3/dez/2026): opções no formulário e a situação na reunião */
+.ru-agenda { display: flex; flex-wrap: wrap; gap: 4px 24px }
+.reu-ag { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px }
+.reu-ag .chip { display: inline-flex; align-items: center; gap: 4px }
+.reu-ag .btn[href] { text-decoration: none }

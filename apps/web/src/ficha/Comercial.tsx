@@ -17,6 +17,7 @@ import { lerNum, num, Quadro, abrirQuadro, abrirQuadroJa, focar, usePedido, Vivo
 import { copias, daParte, fracao, ptArea, useLotes, type Lotes } from './Partes';
 import { useRentabilidade } from '../viab/Viabilidade';
 import { ComMencoes, MarcarPessoas, TextoMencao, useGente, type Gente, type Marcado } from '../components/Marcar';
+import { levarAgenda } from '../lib/agenda';
 
 // Aba Comercial da ficha (proto.js › abaComercialFicha = abaGeral(t,'neg') + abaComercial + abaNegociacao; proto_lotes.js ›
 // secPartesCom; proto_mod.js › secReunioes). Negociação, Condições pedidas com o pedido de cada parte (oferta_partes),
@@ -52,7 +53,7 @@ export function useComercial(f: Ficha) {
         supabase.from('terreno_corretores').select('corretor_id,principal').eq('terreno_id', f.id),
         supabase.from('corretores').select('id,apelido,creci,imobiliaria,ativo,pessoas(nome_razao_social)').eq('empresa_id', empresa!.id),
         neg ? supabase.from('propostas').select('*,proposta_partes(parte_id)').eq('processo_id', neg).order('versao') : nada,
-        supabase.from('reunioes').select('*,reuniao_participantes(id,lado,nome,email,user_id,pessoa_id,pessoas(nome_razao_social))').eq('terreno_id', f.id).order('inicio', { ascending: false }),
+        supabase.from('reunioes').select('*,reuniao_participantes(id,lado,nome,email,user_id,pessoa_id,pessoas(nome_razao_social)),reuniao_agenda(situacao,acao,erro,evento_link,meet_link)').eq('terreno_id', f.id).order('inicio', { ascending: false }),
         // todas as partes, também as tiradas do terreno: a proposta antiga pode ter sido feita a uma delas
         supabase.from('terreno_partes').select('id,nome,ativa,criado_em').eq('terreno_id', f.id).order('criado_em'),
       ]);
@@ -749,12 +750,16 @@ function marcadoDe(p: R, bkm: Gente[]): Marcado {
 }
 const linhaDe = (m: Marcado) => (m.user_id ? { lado: 'bkm', user_id: m.user_id } : m.pessoa_id ? { lado: m.lado, pessoa_id: m.pessoa_id }
   : { lado: m.lado, nome: m.nome, email: m.email ?? null });
+/** a linha da fila do Google Agenda (o PostgREST devolve objeto ou lista, conforme a versão) */
+const agendaDe = (r: R): R | null => { const a = r.reuniao_agenda; return (Array.isArray(a) ? a[0] : a) ?? null; };
+const DUR: Record<string, string> = { 15: '15 min', 30: '30 min', 45: '45 min', 60: '1 h', 90: '1 h 30', 120: '2 h', 180: '3 h', 240: '4 h' };
 const lerMarc = (s: string): Marcado[] => { try { const v = JSON.parse(s || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
 
 // Reunião: registrar e editar no mesmo formulário (editar: clicar na reunião; pedido do Moises, 9/nov/2026). Participantes
 // marcados com @: colegas da BKM (avisados no sino pelo banco, app.tg_participante_mencao) e pessoas de fora cadastradas
-// no terreno com e-mail ou nome digitado (ficam registradas como participantes; o convite por e-mail espera o Google Agenda).
-// Online tem o link da reunião, digitado por ora.
+// no terreno com e-mail ou nome digitado. Agendada, "Criar no Google Agenda e convidar os participantes" (padrão marcado)
+// leva a reunião à agenda de quem marcou, com convite a quem tem e-mail, e na online "Gerar link do Meet" (padrão marcado)
+// põe o Meet como link da reunião; sem o Meet, o link continua digitado (pedido do Moises, 3/dez/2026; lib/agenda.ts).
 function SecReunioes({ f, c }: { f: Ficha; c: Com }) {
   const { edita, empresa, membro } = useSessao();
   const toast = useToast(), recarregar = useRecarregar();
@@ -770,7 +775,7 @@ function SecReunioes({ f, c }: { f: Ficha; c: Com }) {
   useGuardarRasc(kRe, v, sujoRe);
   const eu: Marcado[] = membro ? [{ k: 'u:' + membro.user_id, nome: bkm.find((g) => g.user_id === membro.user_id)?.nome ?? membro.nome ?? 'Eu', user_id: membro.user_id, lado: 'bkm' }] : [];
   const abrir = () => {
-    const o = { status: 'realizada', data: hojeISO(), hora: '10:00', modalidade: 'presencial', local: 'bkm', endereco: '', link: '', pbkm: JSON.stringify(eu), pext: '[]', pauta: '', resumo: '', enc: '' };
+    const o = { status: 'realizada', data: hojeISO(), hora: '10:00', duracao: '60', agenda: '1', meet: '1', modalidade: 'presencial', local: 'bkm', endereco: '', link: '', pbkm: JSON.stringify(eu), pext: '[]', pauta: '', resumo: '', enc: '' };
     setEd(null); setV(comRasc(`${f.id}:reuniao`, o)); setIni(o);
     abrirQuadro('comercial', 'reunioes');
     setForm(true);
@@ -778,7 +783,8 @@ function SecReunioes({ f, c }: { f: Ficha; c: Com }) {
   const editar = (r: R) => {
     const ps = ((r.reuniao_participantes ?? []) as R[]).map((p) => marcadoDe(p, bkm));
     const o = {
-      status: r.status, data: dataLocal(r.inicio), hora: hora(r.inicio), modalidade: r.modalidade, local: r.local ?? 'bkm', endereco: r.endereco ?? '', link: r.link ?? '',
+      status: r.status, data: dataLocal(r.inicio), hora: hora(r.inicio), duracao: String(r.duracao_min ?? 60), agenda: r.na_agenda || r.status !== 'agendada' ? '1' : '0',
+      meet: r.gerar_meet || !r.na_agenda ? '1' : '0', modalidade: r.modalidade, local: r.local ?? 'bkm', endereco: r.endereco ?? '', link: r.link ?? '',
       pbkm: JSON.stringify(ps.filter((p) => p.lado === 'bkm')), pext: JSON.stringify(ps.filter((p) => p.lado !== 'bkm')),
       pauta: r.pauta ?? '', resumo: r.resumo ?? '', enc: r.encaminhamentos ?? '',
     };
@@ -797,11 +803,16 @@ function SecReunioes({ f, c }: { f: Ficha; c: Com }) {
     const inicio = new Date(`${v.data}T${v.hora || '00:00'}`);
     if (isNaN(+inicio)) { toast('Informe a data.', true); return; }
     if (v.status === 'realizada' && inicio > new Date()) { toast('Reunião realizada não pode ter data futura.', true); return; }
-    const pres = v.modalidade === 'presencial', rea = v.status === 'realizada', link = pres ? '' : linkOk(v.link);
+    const pres = v.modalidade === 'presencial', rea = v.status === 'realizada', age = v.status === 'agendada';
+    // Google Agenda: só se escolhe na agendada; realizada ou cancelada mantém o que estava (cancelar cancela o evento)
+    const naAgenda = age ? v.agenda === '1' : !!ed?.na_agenda;
+    const gerarMeet = naAgenda && !pres && (age ? v.meet === '1' : !!ed?.gerar_meet);
+    const link = pres ? '' : gerarMeet ? (ed ? agendaDe(ed)?.meet_link ?? '' : '') : linkOk(v.link);
     if (link && !/^https?:\/\/\S+$/i.test(link)) { toast('O link da reunião não pode ter espaços.', true); focar('ru-l'); return; }
     setGrav(true);
     const dados = {
-      status: v.status, inicio: inicio.toISOString(), modalidade: v.modalidade, link: link || null,
+      status: v.status, inicio: inicio.toISOString(), duracao_min: Number(v.duracao) || null, na_agenda: naAgenda, gerar_meet: gerarMeet,
+      modalidade: v.modalidade, link: link || null,
       local: pres ? v.local : null, endereco: pres && v.local === 'externo' ? v.endereco.trim() || null : null, pauta: v.pauta.trim() || null,
       resumo: rea ? v.resumo.trim() || null : null, encaminhamentos: rea ? v.enc.trim() || null : null,
     };
@@ -821,7 +832,16 @@ function SecReunioes({ f, c }: { f: Ficha; c: Com }) {
     apagarRasc(kRe);
     fechar();
     recarregar();
-    toast(ed ? 'Reunião alterada.' : 'Reunião registrada.');
+    const rid = (data as R).id as string;
+    if (rea || (!naAgenda && !ed?.na_agenda)) { toast(ed ? 'Reunião alterada.' : 'Reunião registrada.'); return; }
+    toast((ed ? 'Reunião alterada.' : 'Reunião registrada.') + ' Enviando ao Google Agenda...');
+    await agenda(rid);
+  }
+  async function agenda(rid: string) {
+    const r = await levarAgenda(rid);
+    recarregar();
+    if (r.ok) toast(r.meet_link ? 'No Google Agenda, com o link do Meet. Os participantes receberam o convite.' : 'Google Agenda atualizado.');
+    else toast('A reunião não foi para o Google Agenda: ' + (r.erro ?? 'erro desconhecido'), true);
   }
   async function feita(r: R) {
     const { error } = await supabase.from('reunioes').update({ status: 'realizada' }).eq('id', r.id);
@@ -840,10 +860,16 @@ function SecReunioes({ f, c }: { f: Ficha; c: Com }) {
         {Object.entries(ST_REU).filter(([k]) => ed || k !== 'cancelada').map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></div>
       <div className="field"><label htmlFor="ru-d">Data</label><input id="ru-d" type="date" required value={v.data} onChange={m('data')} /></div>
       <div className="field"><label htmlFor="ru-h">Hora</label><input id="ru-h" type="time" value={v.hora} onChange={m('hora')} /></div>
+      {v.status === 'agendada' && <div className="field"><label htmlFor="ru-du">Duração</label><select id="ru-du" value={v.duracao} onChange={m('duracao')}>
+        {Object.entries(DUR).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></div>}
       {radio('modalidade', MOD, 'Modalidade')}
       {v.modalidade === 'presencial' && radio('local', LOC, 'Onde')}
       {v.modalidade === 'presencial' && v.local === 'externo' && <div className="field"><label htmlFor="ru-e">Endereço</label><input id="ru-e" value={v.endereco} onChange={m('endereco')} placeholder="Escritório do vendedor, no terreno..." /></div>}
-      {v.modalidade === 'online' && <div className="field ru-link"><label htmlFor="ru-l">Link da reunião</label><input id="ru-l" inputMode="url" value={v.link} onChange={m('link')} placeholder="https://meet.google.com/..." /></div>}
+      {v.status === 'agendada' && <div className="field full ru-agenda">
+        <label className="chk"><input type="checkbox" checked={v.agenda === '1'} onChange={(e) => setV((x) => ({ ...x, agenda: e.target.checked ? '1' : '0' }))} />Criar no Google Agenda e convidar os participantes</label>
+        {v.modalidade === 'online' && v.agenda === '1' && <label className="chk"><input type="checkbox" checked={v.meet === '1'} onChange={(e) => setV((x) => ({ ...x, meet: e.target.checked ? '1' : '0' }))} />Gerar link do Meet</label>}</div>}
+      {v.modalidade === 'online' && !(v.status === 'agendada' && v.agenda === '1' && v.meet === '1') && !(v.status !== 'agendada' && ed?.gerar_meet)
+        && <div className="field ru-link"><label htmlFor="ru-l">Link da reunião</label><input id="ru-l" inputMode="url" value={v.link} onChange={m('link')} placeholder="https://meet.google.com/..." /></div>}
       <div className="field full"><label htmlFor="ru-pb">Participantes da BKM</label>
         <MarcarPessoas id="ru-pb" opcoes={bkm} valor={lerMarc(v.pbkm)} onChange={mm('pbkm')} placeholder="Digite @ e o nome" vazio="Ninguém da equipe com esse nome" /></div>
       <div className="field full"><label htmlFor="ru-pe">Participantes externos</label>
@@ -876,6 +902,17 @@ function SecReunioes({ f, c }: { f: Ficha; c: Com }) {
                     <span className="reu-st">{r.status === 'agendada' ? <span className="chip blue">Agendada</span> : r.status === 'cancelada' ? <span className="chip">Cancelada</span> : <span className="chip good">Realizada</span>}
                       {pode && <button className="iconbtn sm" aria-label="Editar reunião" title="Editar reunião" onClick={() => editar(r)}><Ic n="edit" s={18} /></button>}</span>
                     {r.status === 'agendada' && ativa && edita && new Date(r.inicio) <= agora && <button className="btn sm" onClick={() => feita(r)}><Ic n="check" s={16} />Marcar realizada</button>}</span></div>
+                {r.na_agenda && (() => {
+                  const ag = agendaDe(r);
+                  if (!ag || (ag.situacao === 'sincronizada' && !ag.evento_link) || r.status === 'cancelada' && ag.situacao === 'sincronizada') return null;
+                  return <div className="reu-ag">
+                    {ag.situacao === 'sincronizada' ? <><span className="chip good"><Ic n="check" s={14} />No Google Agenda</span>
+                      <a className="btn text sm" href={ag.evento_link} target="_blank" rel="noopener noreferrer">Abrir na Agenda</a></>
+                      : ag.situacao === 'erro' ? <><span className="chip crit" title={ag.erro ?? ''}>Não foi para o Google Agenda</span><span className="muted">{ag.erro}</span></>
+                      : <span className="chip">Ainda não foi para o Google Agenda</span>}
+                    {ag.situacao !== 'sincronizada' && edita && <button className="btn text sm" onClick={() => { toast('Enviando ao Google Agenda...'); void agenda(r.id); }}>Tentar de novo</button>}
+                  </div>;
+                })()}
                 {(bk || ex) && <div className="reu-p"><span><b>BKM</b> {bk || '—'}</span><span><b>Externos</b> {ex || '—'}</span></div>}
                 {r.pauta && <div className="reu-x"><span className="k">Pauta</span><ComMencoes texto={r.pauta} colegas={bkm} /></div>}
                 {r.resumo && <div className="reu-x"><span className="k">Tratado</span><ComMencoes texto={r.resumo} colegas={bkm} /></div>}

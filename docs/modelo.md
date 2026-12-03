@@ -749,6 +749,9 @@ Lote 6 da ficha em abas (4/nov/2026). Migration `20261015001600_reunioes_agenda.
 - **Depois da reunião online:** `app.registrar_gravacao(reuniao, gravacao, transcricao_url, transcricao, anotacoes_url)` com o que o Meet guardou (gravação, transcrição e o Doc das **Anotações do Gemini**) e `app.registrar_resumo_ia(reuniao, resumo, encaminhamentos, origem)` com o rascunho: o resumo e os próximos passos das Anotações do Gemini (origem `gemini`, padrão; decisão do Moisés, 4/nov/2026: usa o Gemini do Workspace, sem outra IA) ou, se o formato do Gemini não servir, o da IA do sistema (`ia`). O rascunho não toca no resumo da reunião e avisa quem marcou (`reuniao_resumo`). Quem edita confere em `app.decidir_resumo_ia(reuniao, aceitar, resumo, encaminhamentos)`: aceitar (com o texto ajustado ou não, só com a reunião realizada) grava em `resumo` e `encaminhamentos`; descartar só marca.
 - Gravação, transcrição e Anotações do Gemini do Meet pedem o Google Workspace Business Standard ou acima (o da BKM tem, confirmado pelo Moisés em 4/nov/2026). As anotações precisam estar ligadas na reunião; falta confirmar se a API da Agenda liga sozinha ao criar o evento (senão, lembrete no convite). A sincronização vai e volta (confirmado em 4/nov/2026). Reunião presencial não tem as anotações; gravada pelo celular fica para depois.
 
+
+**Quem leva a fila ao Google** (3/dez/2026): o serviço `terrenos-drive` (`POST /drive/agenda`), chamado pela ficha com o login de quem edita, lê `app.agenda_pedido(reuniao)` e grava a resposta por `app.agenda_registrar(reuniao, evento, link, meet, erro)`, que repassa a `app.agenda_confirmar` e põe o Meet em `reunioes.link` quando ele está vazio. As duas exigem quem edita a empresa e vê o terreno. A entrada na agenda de quem marcou é pela delegação em todo o domínio (escopo `calendar.events`).
+
 ## Mapa, dashboard e quadro de tarefas
 
 | View / função | Para quê |

@@ -95,13 +95,21 @@ Você decide o que fazer: mudar o status de uma delas, excluir uma ou deixar as 
 
 1. Clique em **"Registrar reunião"**.
 2. Escolha **Realizada** ou **Agendada**.
-3. Preencha: data e hora, **Presencial** ou **Online**, **Na BKM** ou **Externa** (com o endereço: "Escritório do vendedor, no terreno..."), **Link da reunião** (só na Online, digitado: cole o endereço do Meet, Zoom ou Teams; sem "https://", o sistema completa), **Participantes da BKM**, **Participantes externos**, **Pauta**, **O que foi tratado** ("Posições de cada lado, valores citados, objeções") e **Encaminhamentos** ("Quem faz o quê, até quando").
+3. Preencha: data e hora, **Duração** (só na Agendada; padrão 1 h), **Presencial** ou **Online**, **Na BKM** ou **Externa** (com o endereço: "Escritório do vendedor, no terreno..."), **Link da reunião** (só na Online sem o Meet gerado pelo sistema: cole o endereço do Meet, Zoom ou Teams; sem "https://", o sistema completa), **Participantes da BKM**, **Participantes externos**, **Pauta**, **O que foi tratado** ("Posições de cada lado, valores citados, objeções") e **Encaminhamentos** ("Quem faz o quê, até quando").
 4. Clique em **Registrar reunião**.
+
+**Google Agenda e Meet (reunião Agendada):**
+
+- **"Criar no Google Agenda e convidar os participantes"** vem marcado. Ao registrar, a reunião vira um evento na **sua** agenda do Google (de quem marcou), com o título "Reunião · A123 · nome do terreno", a pauta, o endereço do terreno e o link da ficha, e **todos os participantes com e-mail** recebem o convite: os colegas da BKM e as pessoas de fora que têm e-mail no cadastro. Quem entrou só pelo nome não recebe convite.
+- Na **Online**, **"Gerar link do Meet"** também vem marcado: o sistema cria o Meet junto com o evento e o link vira o **Link da reunião** (o botão **"Entrar na reunião"** da lista). Desmarcado, você digita o link (Zoom, Teams...).
+- Mudou a data, a hora, a duração, o local, a pauta ou os participantes e clicou em **Salvar**: o evento é atualizado e os convidados recebem a mudança. Mudou a situação para **Cancelada**: o evento é cancelado e os convidados são avisados. Desmarcar "Criar no Google Agenda" numa reunião que já estava lá tira o evento da agenda.
+- Na lista, a reunião mostra **"No Google Agenda"** com **"Abrir na Agenda"**. Se o Google recusou, aparece **"Não foi para o Google Agenda"** com o motivo e **"Tentar de novo"**.
+- Desmarcado, a reunião fica só no sistema, como antes.
 
 **Participantes com @:**
 
 - **Participantes da BKM:** digite **@** e parte do nome (sem acento, em qualquer ordem de letras) e escolha na lista com as setas e **Enter**, ou com o clique. Você já vem marcado. Cada colega marcado recebe um aviso no sino ("Fulano marcou você na reunião de 25/11 às 10:00"), que abre a reunião. Quem já foi citado com @ no texto da mesma reunião não recebe aviso repetido.
-- **Participantes externos:** a lista traz as pessoas **de fora cadastradas neste terreno que têm e-mail**: as pessoas das partes (proprietário, cônjuge, procurador...), os corretores do terreno e o contato principal de cada parte. Quem não está na lista entra pelo nome: digite e tecle **Enter** (ou vírgula). Marcar alguém de fora **só registra** a pessoa como participante: o sistema ainda não manda e-mail nem convite para ela.
+- **Participantes externos:** a lista traz as pessoas **de fora cadastradas neste terreno que têm e-mail**: as pessoas das partes (proprietário, cônjuge, procurador...), os corretores do terreno e o contato principal de cada parte. Quem não está na lista entra pelo nome: digite e tecle **Enter** (ou vírgula). Na reunião agendada com "Criar no Google Agenda", quem tem e-mail recebe o convite do Google; quem entrou só pelo nome fica apenas registrado.
 - Para tirar alguém, clique no **×** do nome (ou **Backspace** com o campo vazio).
 - Na **Pauta**, em **O que foi tratado** e em **Encaminhamentos**, digitar **@** abre a lista dos colegas que veem o terreno; o @ escolhido entra no texto, aparece destacado e avisa a pessoa no sino.
 
@@ -145,7 +153,7 @@ Ofertas, propostas e reuniões geram aviso no sino de quem acompanha o terreno, 
 
 ## O que não é possível na aba Comercial hoje
 
-- **Ainda não disponível:** criar a reunião no Google Agenda, convidar os participantes por e-mail, gerar o link do Meet sozinho e receber a gravação e o resumo do Gemini. Hoje a reunião fica só no sistema: o link é digitado e o participante de fora só fica registrado.
+- **Ainda não disponível:** ver na ficha a resposta de cada convidado (aceitou, recusou), trazer para o sistema a mudança feita direto no Google Agenda, e receber a gravação e o resumo do Gemini. Mude a reunião sempre pela ficha: o que se muda só no Google não volta para o sistema.
 - **Ainda não disponível:** o quadro de negociação separada por parte (cada parte com sua própria etapa, propostas e botão de avançar).
 - **Ainda não disponível:** a próxima tarefa no quadro Negociação (entra com as tarefas).
 - **Ainda não disponível:** o aviso "Rentabilidade abaixo da mínima" (depende do estudo de viabilidade).
