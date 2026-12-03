@@ -71,6 +71,7 @@ Os arquivos rodam em ordem alfabética (é o que o `run.sh` e o `banco.yml` faze
 | `20261015001300_funil_tarefas.sql` (503) | tarefas da etapa e trava do avanço (ligação funil × quadros) | `etapa_regras`, `tarefas_etapa` | `salvar_regra_etapa`, `_tarefas_ao_entrar`, `_trava_tarefa` |
 | `20261015001400_jornada.sql` (270) | Jornada do terreno | `jornada_itens`, `jornada_regras` | `jornada_processo`, `salvar_item_jornada`, `_jornada_pendencias` |
 | `20261015001500_estudos_massa.sql` (411) | estudos de massa e viabilidade presa ao estudo | `estudos_massa`, `estudo_massa_tipologias` | `solicitar_estudo_massa`, `salvar_estudo_massa`, `vincular_massa` |
+| `20261015003300_agenda_volta.sql` | volta do Google Agenda ao abrir a ficha | — | `agenda_conferir_terreno`, `agenda_trazer` |
 | `20261015003200_agenda_servico.sql` | Google Agenda pelo serviço `terrenos-drive` | — | `agenda_pedido`, `agenda_registrar` |
 | `20261015001600_reunioes_agenda.sql` (324) | fila do Google Agenda para reuniões; ficha numa chamada só | `reuniao_agenda` | `agenda_confirmar` (servidor), `decidir_resumo_ia`, `ficha_dados` |
 | `20261015001700_exclusao_terreno.sql` | excluir (180 dias) e deletar terreno; políticas de leitura de `terrenos`, `processos` e `notificacoes` trocadas | `terrenos_apagados` | `excluir_terreno`, `restaurar_terreno`, `terrenos_excluidos`, `deletar_terreno`, `_apagar_terreno`, `purgar_terrenos_excluidos` |
