@@ -5554,3 +5554,8 @@ html[data-tema="escuro"] .lista-ter tbody.tb-cid ~ tbody.tb-cid > tr.tb-grp > th
 .reu-ag { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px }
 .reu-ag .chip { display: inline-flex; align-items: center; gap: 4px }
 .reu-ag .btn[href] { text-decoration: none }
+
+/* Caixa de marcar dentro de um campo de formulário (ex.: Google Agenda na reunião): sem a altura,
+   o preenchimento e o contorno dos campos de texto; caixa de 18 px do Material 3 e texto normal. */
+.field .chk { font-size: 14px; color: var(--m-on-surface, var(--texto)); min-height: 36px }
+.field .chk input[type=checkbox] { min-height: 0; height: 18px; width: 18px; padding: 0 }
