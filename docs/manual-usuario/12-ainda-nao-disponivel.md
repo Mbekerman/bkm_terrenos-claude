@@ -26,7 +26,7 @@ Quando um item chegar ao sistema real, ele sai daqui e entra na seção correspo
 
 | Recurso | Situação |
 |---|---|
-| Na reunião do **Google Agenda**: respostas dos convidados na ficha, mudança feita direto na Agenda voltando ao sistema, gravação e resumo do Gemini | Simulado no protótipo. Criar o evento, convidar e gerar o Meet já funcionam (ver [aba Comercial](06-ficha-comercial.md#reuniões)) |
+| Na reunião do **Google Agenda**: gravação e resumo do Gemini | Simulado no protótipo. Criar o evento, convidar, gerar o Meet, as respostas dos convidados e a mudança feita na Agenda voltando ao sistema já funcionam (ver [aba Comercial](06-ficha-comercial.md#reuniões)) |
 | **"O que esta etapa pede"** no quadro de avanço (perguntas da Jornada) | Só no protótipo |
 | **Olhinho e lixeira** nos Logs (prévia sem a alteração e desfazer uma alteração antiga) | Só no protótipo. Hoje, use o Ctrl+Z para o que acabou de fazer. |
 | Quadro de **negociação por parte** (cada parte com sua etapa e botão de avançar) | Só no protótipo |

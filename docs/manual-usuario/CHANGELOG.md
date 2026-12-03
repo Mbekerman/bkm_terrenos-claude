@@ -8,6 +8,7 @@ Antes de 5/nov/2026, o sistema real ainda não tinha telas de uso: tudo era test
 
 ## 2026-12-03
 
+- **O Google Agenda volta para o sistema.** Ao abrir a aba Comercial, a reunião remarcada no Google muda a data e a duração aqui, a apagada ou cancelada no Google fica Cancelada, e cada convidado mostra "(aceitou)", "(recusou)" ou "(talvez)" ao lado do nome. As caixas "Criar no Google Agenda" e "Gerar link do Meet" ficaram do tamanho normal (estavam esticadas). Ver [6. Ficha › Comercial › Reuniões](06-ficha-comercial.md#reuniões). (#398)
 - **Reunião no Google Agenda, com o Meet.** Na reunião agendada, "Criar no Google Agenda e convidar os participantes" (marcado) põe a reunião na agenda de quem marcou e manda o convite a quem tem e-mail; na online, "Gerar link do Meet" cria o Meet e ele vira o link da reunião. Editar atualiza o evento; Cancelada cancela. Campo novo **Duração**. Ver [6. Ficha › Comercial › Reuniões](06-ficha-comercial.md#reuniões). (#397)
 
 ## 2026-11-16

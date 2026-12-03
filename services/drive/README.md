@@ -29,6 +29,12 @@ compartilhado com ela no Drive.
 
 ## Reuniões no Google Agenda (3/dez/2026)
 
+`POST /drive/agenda/conferir` `{ terreno_id }` (#398) → `{ conferidas, remarcadas, canceladas, respostas, erros }`.
+A aba Comercial chama ao abrir, para quem edita (no máximo uma vez por minuto por terreno): lê
+`app.agenda_conferir_terreno`, busca cada evento na agenda do organizador e grava o que mudou no
+Google (remarcada, apagada ou cancelada, respostas) por `app.agenda_trazer`. Migration
+`20261015003300_agenda_volta.sql`.
+
 `POST /drive/agenda` `{ reuniao_id, origem }` com o login do Supabase → `{ situacao, acao, meet_link }`.
 A ficha chama logo depois de gravar uma reunião que está ou estava no Google Agenda. O serviço lê
 a fila do banco (`app.agenda_pedido`), cria, atualiza, cancela ou remove o evento na agenda **de

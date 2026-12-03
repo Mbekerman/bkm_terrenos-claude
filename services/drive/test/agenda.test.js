@@ -17,6 +17,8 @@ let pedido = { ...fila };
 const registros = [];
 const eventos = new Map();
 let recusar = 0;
+let conferir = [];
+const trazidos = [];
 
 const real = globalThis.fetch;
 globalThis.fetch = async (url, init = {}) => {
@@ -26,6 +28,8 @@ globalThis.fetch = async (url, init = {}) => {
     if (u.pathname === '/auth/v1/user') return init.headers?.Authorization === 'Bearer x' ? resp({ id: 'u1' }) : resp({ msg: 'invalid' }, 401);
     if (u.pathname.endsWith('/rpc/agenda_pedido')) return resp(pedido);
     if (u.pathname.endsWith('/rpc/agenda_registrar')) { registros.push(JSON.parse(init.body)); return new Response(null, { status: 204 }); }
+    if (u.pathname.endsWith('/rpc/agenda_conferir_terreno')) return resp(conferir);
+    if (u.pathname.endsWith('/rpc/agenda_trazer')) { trazidos.push(JSON.parse(init.body)); return new Response(null, { status: 204 }); }
     return resp({ message: 'rota' }, 404);
   }
   if (u.hostname === 'www.googleapis.com' && u.pathname.startsWith('/calendar/v3/calendars/primary/events')) {
@@ -119,4 +123,37 @@ test('fila vazia: nada a fazer', async () => {
   const r = await pedir();
   assert.equal(r.situacao, 'sincronizada');
   assert.equal(registros.length, n);
+});
+
+const conferirPedido = () => real(`http://127.0.0.1:${PORTA}/drive/agenda/conferir`, {
+  method: 'POST', headers: { Authorization: 'Bearer x', 'Content-Type': 'application/json' }, body: JSON.stringify({ terreno_id: RID }),
+}).then(async (r) => ({ status: r.status, ...(await r.json()) }));
+
+test('ao abrir a ficha: remarcada e recusada no Google voltam ao sistema', async () => {
+  eventos.set('bkmev2xxxxx', { id: 'bkmev2xxxxx', status: 'confirmed', start: { dateTime: '2026-12-15T17:00:00Z' }, end: { dateTime: '2026-12-15T18:30:00Z' },
+    attendees: [{ email: 'Carlos@exemplo.com', responseStatus: 'declined' }, { email: 'diretor@bkm.com.br', responseStatus: 'accepted' }] });
+  conferir = [{ reuniao_id: RID, evento_id: 'bkmev2xxxxx', organizador: 'analista@bkm.com.br', inicio: '2026-12-10T13:00:00Z', duracao_min: 45,
+    convidados: [{ email: 'carlos@exemplo.com', resposta: 'sem_resposta' }, { email: 'diretor@bkm.com.br', resposta: 'aceito' }] }];
+  const r = await conferirPedido();
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.remarcadas, r.respostas], [1, 1]);
+  const t = trazidos.at(-1);
+  assert.equal(t.p_inicio, '2026-12-15T17:00:00.000Z');
+  assert.equal(t.p_duracao_min, 90);
+  assert.deepEqual(t.p_respostas, [{ email: 'carlos@exemplo.com', resposta: 'recusado' }]);
+});
+
+test('sem mudança no Google, nada é gravado', async () => {
+  conferir = [{ ...conferir[0], inicio: '2026-12-15T17:00:00Z', duracao_min: 90, convidados: [{ email: 'carlos@exemplo.com', resposta: 'recusado' }] }];
+  const n = trazidos.length;
+  const r = await conferirPedido();
+  assert.equal(r.conferidas, 1);
+  assert.equal(trazidos.length, n);
+});
+
+test('apagado no Google: a reunião fica cancelada', async () => {
+  eventos.delete('bkmev2xxxxx');
+  const r = await conferirPedido();
+  assert.equal(r.canceladas, 1);
+  assert.equal(trazidos.at(-1).p_cancelado, true);
 });

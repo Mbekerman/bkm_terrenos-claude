@@ -752,6 +752,8 @@ Lote 6 da ficha em abas (4/nov/2026). Migration `20261015001600_reunioes_agenda.
 
 **Quem leva a fila ao Google** (3/dez/2026): o serviço `terrenos-drive` (`POST /drive/agenda`), chamado pela ficha com o login de quem edita, lê `app.agenda_pedido(reuniao)` e grava a resposta por `app.agenda_registrar(reuniao, evento, link, meet, erro)`, que repassa a `app.agenda_confirmar` e põe o Meet em `reunioes.link` quando ele está vazio. As duas exigem quem edita a empresa e vê o terreno. A entrada na agenda de quem marcou é pela delegação em todo o domínio (escopo `calendar.events`).
 
+**Volta do Google** (3/dez/2026, migration `20261015003300_agenda_volta.sql`): ao abrir a aba Comercial, quem edita chama `POST /drive/agenda/conferir`; o serviço lê `app.agenda_conferir_terreno(terreno)` (agendadas, sincronizadas, com evento, de ontem em diante), compara com o evento na agenda do organizador e grava por `app.agenda_trazer(reuniao, inicio, duracao, cancelado, respostas)`, que repassa a `agenda_evento_mudou` e `agenda_resposta`. Apagado no Google = Cancelada; reunião com mudança da ficha na fila não é tocada.
+
 ## Mapa, dashboard e quadro de tarefas
 
 | View / função | Para quê |

@@ -10,6 +10,7 @@
 //   GET  /drive/saude
 //   POST /drive/sincronizar { terreno_id }  → cria as que faltam e renomeia as desatualizadas
 //   POST /drive/agenda { reuniao_id, origem? } → leva a reunião ao Google Agenda (src/agenda.js)
+//   POST /drive/agenda/conferir { terreno_id } → traz do Google remarcação, cancelamento e respostas
 //
 // Depois de cada sincronização, de 10 em 10 minutos no máximo, confere se algum terreno que
 // a pessoa edita está sem pasta em alguma pasta-modelo (terreno antigo, pasta-modelo nova) e
@@ -18,7 +19,7 @@
 import http from 'node:http';
 import { nomePasta } from './nome.js';
 import { pastasModelo, ler, acharPorTerreno, criar, renomear, ErroDrive } from './drive.js';
-import { aplicar, ErroAgenda } from './agenda.js';
+import { aplicar, lerEvento, comparar, ErroAgenda } from './agenda.js';
 
 const SUPABASE_URL = (process.env.SUPABASE_URL ?? '').replace(/\/$/, '');
 const SUPABASE_KEY = process.env.SUPABASE_KEY ?? '';
@@ -129,6 +130,30 @@ async function agenda(token, reuniaoId, origem) {
   });
 }
 
+// Volta do Google ao abrir a ficha (decisão do Moises, 3/dez/2026: sem busca periódica e sem chave do
+// banco): para cada reunião agendada do terreno já no Google, lê o evento na agenda do organizador e
+// traz de volta remarcação, cancelamento e respostas (app.agenda_conferir_terreno, app.agenda_trazer:
+// só quem edita o terreno; mudança da ficha ainda na fila não é conferida, vale a ficha).
+async function conferir(token, terrenoId) {
+  return travado('conferir:' + terrenoId, async () => {
+    const lista = (await rest(token, 'rpc/agenda_conferir_terreno', { method: 'POST', body: JSON.stringify({ p_terreno: terrenoId }) })) ?? [];
+    const res = { conferidas: 0, remarcadas: 0, canceladas: 0, respostas: 0, erros: 0 };
+    for (const r of lista) {
+      try {
+        const ev = await lerEvento(r.organizador, r.evento_id);
+        res.conferidas++;
+        const c = comparar(r, ev ?? { status: 'cancelled' });
+        if (!c.mudou && !c.respostas.length) continue;
+        await rest(token, 'rpc/agenda_trazer', { method: 'POST', body: JSON.stringify({ p_reuniao: r.reuniao_id, p_inicio: c.mudou?.inicio ?? null,
+          p_duracao_min: c.mudou?.duracao_min ?? null, p_cancelado: !!c.mudou?.cancelado, p_respostas: c.respostas }) });
+        if (c.mudou?.cancelado) res.canceladas++; else if (c.mudou) res.remarcadas++;
+        res.respostas += c.respostas.length;
+      } catch (e) { res.erros++; console.warn(`agenda conferir erro ${e?.code ?? e?.name ?? 'Erro'}`); }
+    }
+    return res;
+  });
+}
+
 function lerCorpo(req) {
   return new Promise((ok, falha) => {
     let s = '';
@@ -144,12 +169,16 @@ const servidor = http.createServer(async (req, res) => {
   const caminho = new URL(req.url ?? '/', 'http://x').pathname.replace(/^\/drive/, '');
   try {
     if (req.method === 'GET' && caminho === '/saude') return json(res, 200, { ok: true, raiz: !!RAIZ, banco: !!(SUPABASE_URL && SUPABASE_KEY) });
-    if (req.method !== 'POST' || (caminho !== '/sincronizar' && caminho !== '/agenda')) return json(res, 404, { code: 'ROTA', error: 'Não encontrado.' });
+    if (req.method !== 'POST' || !['/sincronizar', '/agenda', '/agenda/conferir'].includes(caminho)) return json(res, 404, { code: 'ROTA', error: 'Não encontrado.' });
     if (!SUPABASE_URL || !SUPABASE_KEY) throw new ErroPedido(503, 'CONFIG', 'Serviço sem SUPABASE_URL ou SUPABASE_KEY.');
     const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
     if (!token) throw new ErroPedido(401, 'SEM_LOGIN', 'Entre no sistema.');
     await conferirLogin(token);
     const corpo = await lerCorpo(req);
+    if (caminho === '/agenda/conferir') {
+      if (!ehId(corpo?.terreno_id)) throw new ErroPedido(400, 'PEDIDO', 'Terreno inválido.');
+      return json(res, 200, await conferir(token, corpo.terreno_id));
+    }
     if (caminho === '/agenda') {
       if (!ehId(corpo?.reuniao_id)) throw new ErroPedido(400, 'PEDIDO', 'Reunião inválida.');
       return json(res, 200, await agenda(token, corpo.reuniao_id, typeof corpo.origem === 'string' ? corpo.origem : null));
@@ -162,7 +191,7 @@ const servidor = http.createServer(async (req, res) => {
   } catch (e) {
     const conhecido = e instanceof ErroPedido || e instanceof ErroDrive || e instanceof ErroAgenda;
     // nunca registra corpo do pedido nem token
-    console.warn(`${caminho === '/agenda' ? 'agenda' : 'drive'} erro ${conhecido ? e.code : e?.name ?? 'Erro'}`);
+    console.warn(`${caminho.startsWith('/agenda') ? 'agenda' : 'drive'} erro ${conhecido ? e.code : e?.name ?? 'Erro'}`);
     return json(res, conhecido ? (e.status ?? 422) : 500, { code: conhecido ? e.code : 'INTERNO', error: conhecido ? e.message : 'Erro interno no serviço do Drive.' });
   }
 });
