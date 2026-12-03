@@ -71,6 +71,7 @@ Os arquivos rodam em ordem alfabética (é o que o `run.sh` e o `banco.yml` faze
 | `20261015001300_funil_tarefas.sql` (503) | tarefas da etapa e trava do avanço (ligação funil × quadros) | `etapa_regras`, `tarefas_etapa` | `salvar_regra_etapa`, `_tarefas_ao_entrar`, `_trava_tarefa` |
 | `20261015001400_jornada.sql` (270) | Jornada do terreno | `jornada_itens`, `jornada_regras` | `jornada_processo`, `salvar_item_jornada`, `_jornada_pendencias` |
 | `20261015001500_estudos_massa.sql` (411) | estudos de massa e viabilidade presa ao estudo | `estudos_massa`, `estudo_massa_tipologias` | `solicitar_estudo_massa`, `salvar_estudo_massa`, `vincular_massa` |
+| `20261015003200_agenda_servico.sql` | Google Agenda pelo serviço `terrenos-drive` | — | `agenda_pedido`, `agenda_registrar` |
 | `20261015001600_reunioes_agenda.sql` (324) | fila do Google Agenda para reuniões; ficha numa chamada só | `reuniao_agenda` | `agenda_confirmar` (servidor), `decidir_resumo_ia`, `ficha_dados` |
 | `20261015001700_exclusao_terreno.sql` | excluir (180 dias) e deletar terreno; políticas de leitura de `terrenos`, `processos` e `notificacoes` trocadas | `terrenos_apagados` | `excluir_terreno`, `restaurar_terreno`, `terrenos_excluidos`, `deletar_terreno`, `_apagar_terreno`, `purgar_terrenos_excluidos` |
 | `20261015001800_lotes_prefeitura.sql` | lotes da prefeitura guardados (as quadras de São José montadas pelo GeoSanja), por empresa; leitura pela empresa, gravação só pela RPC | `lotes_prefeitura`, `quadras_prefeitura` | `guardar_lotes_prefeitura` |
@@ -407,7 +408,7 @@ Regra 8 do CLAUDE.md: o que muda com o tempo ganha linha nova, não sobrescrita.
 
 ## Integração com o Google Agenda (lado do banco)
 
-Ver "Reuniões com o Google Agenda" em `docs/modelo.md`. O banco já tem a fila: mudar data, duração, local, pauta, participantes ou cancelar uma reunião marcada para a Agenda põe `app.reuniao_agenda` como `pendente` (`_agenda_marcar`); uma função do servidor (a fazer) grava no Google com o token do "Conectar Agenda e Gmail" e devolve o resultado por `agenda_confirmar`. O caminho inverso (mudança feita na Agenda, respostas dos convidados, gravação, transcrição e Anotações do Gemini) entra pelas funções de `service_role`. A variável de sessão `app.agenda_sync = 'on'` marca que a mudança veio do Google, para não voltar para a fila. O usuário só decide o rascunho do resumo (`app.decidir_resumo_ia`).
+Ver "Reuniões com o Google Agenda" em `docs/modelo.md`. O banco já tem a fila: mudar data, duração, local, pauta, participantes ou cancelar uma reunião marcada para a Agenda põe `app.reuniao_agenda` como `pendente` (`_agenda_marcar`); o serviço `terrenos-drive` (`POST /drive/agenda`, desde 3/dez/2026), chamado pela ficha com o login de quem edita, lê `agenda_pedido`, grava no Google pela delegação em todo o domínio e devolve o resultado por `agenda_registrar`, que repassa a `agenda_confirmar`. O caminho inverso (mudança feita na Agenda, respostas dos convidados, gravação, transcrição e Anotações do Gemini) entra pelas funções de `service_role`. A variável de sessão `app.agenda_sync = 'on'` marca que a mudança veio do Google, para não voltar para a fila. O usuário só decide o rascunho do resumo (`app.decidir_resumo_ia`).
 
 ## Decisões em aberto que tocam o banco
 

@@ -6,6 +6,10 @@ Quem desenvolve: toda mudança que o usuário vê ganha uma linha aqui, na data 
 
 Antes de 5/nov/2026, o sistema real ainda não tinha telas de uso: tudo era testado no protótipo. Este registro começa no porte das telas para o sistema real.
 
+## 2026-12-03
+
+- **Reunião no Google Agenda, com o Meet.** Na reunião agendada, "Criar no Google Agenda e convidar os participantes" (marcado) põe a reunião na agenda de quem marcou e manda o convite a quem tem e-mail; na online, "Gerar link do Meet" cria o Meet e ele vira o link da reunião. Editar atualiza o evento; Cancelada cancela. Campo novo **Duração**. Ver [6. Ficha › Comercial › Reuniões](06-ficha-comercial.md#reuniões). (#397)
+
 ## 2026-11-16
 
 - **O @ só mostra quem vê o lugar.** Na lista do @ e na escolha de pessoas, só aparece quem pode ver aquele terreno; quem é do Marketing não aparece mais e não recebe aviso de menção. (#392)

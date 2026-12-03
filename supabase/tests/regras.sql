@@ -3912,6 +3912,28 @@ update app.reunioes set na_agenda = false where id = :'rb';
 reset role; set role service_role; select app.agenda_confirmar(:'rb', null); reset role;
 select pg_temp.como(:'analista');
 select pg_temp.ok((select acao = 'remover' and evento_id is null and situacao = 'sincronizada' from app.reuniao_agenda where reuniao_id = :'rb'), 'tirar da Agenda remove o evento');
+-- o serviço do Cloud Run esvazia a fila com o login de quem edita (3/dez/2026)
+insert into app.reunioes (empresa_id, terreno_id, status, inicio, duracao_min, modalidade, pauta, na_agenda, gerar_meet) values
+  (:'emp', :'t1', 'agendada', now() + interval '6 days', 45, 'online', 'Visita virtual', true, true) returning id as rc \gset
+insert into app.reuniao_participantes (empresa_id, reuniao_id, lado, user_id) values (:'emp', :'rc', 'bkm', :'analista'), (:'emp', :'rc', 'bkm', :'diretor');
+insert into app.reuniao_participantes (empresa_id, reuniao_id, lado, nome, email) values (:'emp', :'rc', 'vendedor', 'Sr. Carlos', 'carlos@exemplo.com');
+select pg_temp.ok((select p->>'acao' = 'criar' and p->>'organizador' = 'analista@bkm.test' and (p->>'gerar_meet')::boolean and (p->>'duracao_min')::int = 45
+    and (select string_agg(x->>'email', ',' order by x->>'email') from jsonb_array_elements(p->'convidados') x) = 'carlos@exemplo.com,diretor@bkm.test'
+  from app.agenda_pedido(:'rc') p),
+  'o pedido ao serviço traz o organizador, o Meet e os convidados com e-mail, sem o próprio organizador');
+select pg_temp.falha(format($$select app.agenda_registrar(%L, 'bkm0123abcd', p_meet_link => 'https://evil.example/x')$$, :'rc'), 'link do Meet que não é do Google é recusado');
+select app.agenda_registrar(:'rc', 'bkm0123abcd', 'https://www.google.com/calendar/event?eid=abc', 'https://meet.google.com/abc-defg-hij');
+select pg_temp.ok((select situacao = 'sincronizada' and evento_id = 'bkm0123abcd' from app.reuniao_agenda where reuniao_id = :'rc')
+  and (select link = 'https://meet.google.com/abc-defg-hij' from app.reunioes where id = :'rc')
+  and app.agenda_pedido(:'rc') is null,
+  'quem edita registra o que o Google respondeu: o Meet vira o link da reunião e a fila fica vazia');
+select app.agenda_registrar(:'rc', null, p_erro => 'O Google Agenda recusou');
+select pg_temp.ok((select situacao = 'erro' from app.reuniao_agenda where reuniao_id = :'rc') and app.agenda_pedido(:'rc')->>'situacao' = 'erro',
+  'erro fica registrado e a reunião volta a ser pedida (tentar de novo)');
+select pg_temp.como(:'leitor');
+select pg_temp.falha(format('select app.agenda_pedido(%L)', :'rc'), 'Leitura não pede o evento ao serviço');
+select pg_temp.falha(format($$select app.agenda_registrar(%L, 'bkm0123abcd')$$, :'rc'), 'Leitura não registra o evento');
+select pg_temp.como(:'analista');
 
 -- ---------------------------------------------------------------------
 \echo '# conferência protótipo × banco (4/nov/2026)'
