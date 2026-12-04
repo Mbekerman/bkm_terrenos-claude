@@ -893,7 +893,7 @@ function SecReunioes({ f, c }: { f: Ficha; c: Com }) {
         <MarcarPessoas id="ru-pb" opcoes={bkm} valor={lerMarc(v.pbkm)} onChange={mm('pbkm')} placeholder="Digite @ e o nome" vazio="Ninguém da equipe com esse nome" /></div>
       <div className="field full"><label htmlFor="ru-pe">Participantes externos</label>
         <MarcarPessoas id="ru-pe" opcoes={fora} valor={lerMarc(v.pext)} onChange={mm('pext')} livre="outro"
-          placeholder={fora.length ? 'Digite @ e o nome (pessoas do terreno com e-mail) ou um nome' : 'Nome do vendedor, corretor, advogado'} /></div>
+          placeholder={fora.length ? 'Digite @ e o nome (pessoas do terreno) ou o e-mail de quem não tem cadastro' : 'E-mail ou nome do vendedor, corretor, advogado'} /></div>
       <div className="field full"><label htmlFor="ru-p">Pauta</label><TextoMencao id="ru-p" value={v.pauta} onChange={mt('pauta')} colegas={bkm} /></div>
       {v.status === 'realizada' && <>
         <div className="field full"><label htmlFor="ru-r">O que foi tratado</label><TextoMencao area id="ru-r" value={v.resumo} onChange={mt('resumo')} colegas={bkm} placeholder="Posições de cada lado, valores citados, objeções" /></div>
