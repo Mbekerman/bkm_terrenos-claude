@@ -109,6 +109,8 @@ function Lista({ itens, i, escolher, vazio, por }: { itens: Gente[]; i: number; 
   );
 }
 
+const EMAIL = /[^\s@<>(),;]+@[^\s@<>(),;]+\.[^\s@<>(),;]+/;
+
 export function MarcarPessoas({ id, opcoes, valor, onChange, livre, placeholder, vazio }: {
   id: string; opcoes: Gente[]; valor: Marcado[]; onChange: (v: Marcado[]) => void; livre?: Lado; placeholder?: string; vazio?: string;
 }) {
@@ -125,6 +127,14 @@ export function MarcarPessoas({ id, opcoes, valor, onChange, livre, placeholder,
   const digitado = () => {
     const n = txt.replace(/^@/, '').replace(/,$/, '').trim();
     if (!n || !livre) { setTxt(''); return; }
+    // com e-mail no texto ("ana@x.com" ou "Ana Souza ana@x.com"), a pessoa entra com o e-mail e recebe o convite do Google
+    const em = n.match(EMAIL)?.[0]?.toLowerCase();
+    if (em) {
+      const nome = n.replace(EMAIL, '').replace(/[<>()]/g, '').trim() || em;
+      if (valor.some((m) => m.email?.toLowerCase() === em)) { setTxt(''); return; }
+      poe({ k: 'e:' + em, nome, email: em, lado: livre });
+      return;
+    }
     if (valor.some((m) => norm(m.nome) === norm(n))) { setTxt(''); return; }
     poe({ k: 'n:' + n.toLowerCase(), nome: n, lado: livre });
   };
@@ -151,7 +161,7 @@ export function MarcarPessoas({ id, opcoes, valor, onChange, livre, placeholder,
         aria-activedescendant={aberto && lista.length ? `${id}-o${i}` : undefined} data-sem-enter
         placeholder={valor.length ? '' : placeholder} onChange={(e) => setTxt(e.target.value)} onKeyDown={tecla}
         onFocus={() => setFoco(true)} onBlur={() => { setFoco(false); digitado(); }} />
-      {aberto && <Lista itens={lista} i={i} escolher={escolher} por={id} vazio={livre ? `Enter guarda "${txt.replace(/^@/, '').trim()}" sem cadastro` : vazio} />}
+      {aberto && <Lista itens={lista} i={i} escolher={escolher} por={id} vazio={livre ? (EMAIL.test(txt) ? `Enter convida ${txt.match(EMAIL)?.[0]} por e-mail` : `Enter guarda "${txt.replace(/^@/, '').trim()}" sem cadastro (digite o e-mail para convidar)`) : vazio} />}
     </div>
   );
 }
