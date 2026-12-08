@@ -2,6 +2,10 @@
 
 Toda mudança que entra na `develop` ganha uma linha aqui, no mesmo PR (ver [como-manter.md](como-manter.md)). Do mais recente ao mais antigo. O que aconteceu antes de 8/nov/2026 está resumido em [historico.md](historico.md).
 
+## 2026-12-08
+
+- #405 Zoom pela roda no mini-mapa da ficha (pedido do Moises, 8/dez/2026: "igual ao Google Maps"): `ficha/MiniMapa.tsx` passa de `gestureHandling: 'cooperative'` para `'greedy'` e perde o ouvinte de `wheel` em captura que segurava a roda para rolar a página e só dava zoom com Shift. A página Mapa (`mapa/motor.ts`) já era `greedy` e foi conferida em produção (zoom 12 → 15 com a roda, também sobre os marcadores). `arrastoComRoda` (#300) não muda. Sem mudança no banco.
+
 ## 2026-12-03
 
 - #403 Convidado só pelo e-mail na reunião (pedido do Moises, 3/dez/2026): `MarcarPessoas` (`components/Marcar.tsx`), com `livre`, reconhece um e-mail no texto digitado ("ana@x.com" ou "Ana Souza ana@x.com") e grava o participante com `nome` e `email` (coluna `reuniao_participantes.email` da migration 0016), que `v_reuniao_convidados` e `app.agenda_pedido` já levam ao convite do Google. Sem mudança no banco nem no serviço.
