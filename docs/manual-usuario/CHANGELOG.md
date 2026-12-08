@@ -6,6 +6,10 @@ Quem desenvolve: toda mudança que o usuário vê ganha uma linha aqui, na data 
 
 Antes de 5/nov/2026, o sistema real ainda não tinha telas de uso: tudo era testado no protótipo. Este registro começa no porte das telas para o sistema real.
 
+## 2026-12-08
+
+- **Zoom com a roda do mouse no mini-mapa da ficha:** a roda aproxima e afasta o mapa direto, como no Google Maps, sem precisar segurar Shift. Com o mouse sobre o mini-mapa, a roda não rola mais a página. (#405)
+
 ## 2026-12-03
 
 - **Convidar pelo e-mail quem não tem cadastro:** em Participantes externos da reunião, digite o e-mail e tecle Enter; a pessoa recebe o convite do Google Agenda e do Meet. (#403)
