@@ -120,7 +120,7 @@ Duas metades: **à esquerda o mapa, à direita o Resumo**. Em tela estreita, o m
 ### Mini-mapa (Localização)
 
 - Mostra a poligonal em azul e o pino.
-- A **roda do mouse rola a página**; **Shift + roda** dá zoom.
+- A **roda do mouse dá zoom** direto, como no Google Maps (com o mouse sobre o mini-mapa, a roda aproxima e afasta o mapa em vez de rolar a página; para rolar a página, deixe o mouse fora do mini-mapa).
 - **Dois cliques em qualquer ponto dentro da poligonal** (não só sobre a linha) começam a edição ali mesmo: arraste os pontos; clique direito ou dois cliques num ponto abrem o menu do ponto; **clique no mini-mapa fora da poligonal, dois cliques ou Enter salvam**; clique fora do mini-mapa ou **Esc** cancelam; Ctrl+Z desfaz.
 - **Dois cliques no resto do mapa** abrem a página Mapa centrada no ponto, com o terreno selecionado.
 - Sem poligonal, aparece "Sem localização."

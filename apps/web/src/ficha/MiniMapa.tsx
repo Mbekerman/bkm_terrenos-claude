@@ -99,17 +99,8 @@ export default function MiniMapa({ lat, lng, poly, cor, fg, abrirMapa, salvar }:
     let vivo = true;
     const d = el.current;
     if (!d) return;
-    /* Shift + roda: zoom; sem Shift, a roda rola a página */
-    let acc = 0, ult = 0, M: any = null;
-    const roda = (e: WheelEvent) => {
-      if (!e.shiftKey) { e.stopPropagation(); return; }
-      e.preventDefault(); e.stopPropagation();
-      const dd = (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 40 : 1);
-      if (Date.now() - ult > 400) acc = 0;
-      acc += dd;
-      if (M && Math.abs(acc) >= 60 && Date.now() - ult > 180) { M.setZoom(M.getZoom() + (acc < 0 ? 1 : -1)); acc = 0; ult = Date.now(); }
-    };
-    d.addEventListener('wheel', roda, { capture: true, passive: false });
+    /* a roda dá zoom direto, como no Google Maps (pedido do Moises, 8/dez/2026; antes a roda rolava a página e o zoom era Shift + roda) */
+    let M: any = null;
     carregarGoogle().then((ok) => {
       if (!vivo) return;
       if (!ok) { setSem(true); d.closest('.sec')?.classList.add('sem-fundo'); return; }
@@ -118,7 +109,7 @@ export default function MiniMapa({ lat, lng, poly, cor, fg, abrirMapa, salvar }:
       d.innerHTML = '';
       M = new google.maps.Map(d, {
         mapId: 'DEMO_MAP_ID', center: gLL(lat, lng), zoom: 18, mapTypeId: 'hybrid', mapTypeControl: false, streetViewControl: true, fullscreenControl: true,
-        clickableIcons: false, gestureHandling: 'cooperative', disableDoubleClickZoom: true, tilt: 0,
+        clickableIcons: false, gestureHandling: 'greedy', disableDoubleClickZoom: true, tilt: 0,
       });
       mapa.current = M;
       proj.current = new google.maps.OverlayView();
@@ -152,7 +143,7 @@ export default function MiniMapa({ lat, lng, poly, cor, fg, abrirMapa, salvar }:
         M.fitBounds(b, 24);
       }
     });
-    return () => { vivo = false; d.removeEventListener('wheel', roda, { capture: true }); };
+    return () => { vivo = false; };
   }, [lat, lng, poly, cor, fg]);
   /* o rascunho da edição: a poligonal some e ficam os pontos arrastáveis */
   useEffect(() => {
